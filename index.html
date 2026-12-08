@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio GN — photo, vidéo, présentation</title>
+<meta name="theme-color" content="#0d1b2a">
+<style>
+:root{--navy:#0d1b2a;--navy2:#16283d;--gold:#c9a227;--bg:#081420;--card:#101f2f;--txt:#eaf2fb;--muted:#8fa6bd;--ok:#1f9d55}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:linear-gradient(180deg,var(--navy),var(--navy2));padding:12px 16px;position:sticky;top:0;z-index:20;border-bottom:2px solid var(--gold);display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .badge{margin-left:auto;font-size:11px;padding:4px 8px;border-radius:999px;background:#0a2036;border:1px solid #1d3f61;color:var(--muted)}
+nav{display:flex;gap:6px;padding:10px 12px;background:#0b1a29;position:sticky;top:56px;z-index:19;border-bottom:1px solid #14304a}
+nav button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #1d3f61;background:#0f2438;color:var(--muted);font-size:13px;font-weight:600}
+nav button.on{background:var(--gold);color:#12202f;border-color:var(--gold)}
+main{padding:12px;max-width:760px;margin:0 auto 80px}
+.card{background:var(--card);border:1px solid #16324e;border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea,button{font-family:inherit}
+input[type=text],input[type=number],select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #1d3f61;background:#0b1a29;color:var(--txt);font-size:14px}
+input[type=range]{width:100%}
+button.btn{padding:11px 14px;border-radius:11px;border:0;background:var(--gold);color:#12202f;font-weight:700;font-size:14px;width:100%;margin-top:10px}
+button.ghost{background:#12293f;color:var(--txt);border:1px solid #1d3f61}
+button.danger{background:#3a1520;color:#ffb3c0;border:1px solid #6b2434}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+canvas{max-width:100%;display:block;border-radius:12px;background:#000}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45}
+.hidden{display:none!important}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.thumb{flex:0 0 96px;border:2px solid #1d3f61;border-radius:8px;overflow:hidden;background:#000;position:relative;cursor:pointer}
+.thumb.on{border-color:var(--gold)}
+.thumb img{width:100%;display:block}
+.thumb span{position:absolute;top:2px;left:4px;font-size:10px;background:#000a;padding:1px 4px;border-radius:4px}
+footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:8px;font-size:11px;color:var(--muted);background:#0b1a29cc;backdrop-filter:blur(6px)}
+@media print{header,nav,footer,.no-print{display:none!important}main{max-width:none;padding:0}.card{border:0;padding:0;margin:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Studio GN</h1>
+  <span class="badge" id="statut">Prêt</span>
+</header>
+
+<nav>
+  <button id="tabPhoto" class="on" onclick="show('photo')">Photo</button>
+  <button id="tabVideo" onclick="show('video')">Vidéo</button>
+  <button id="tabDeck" onclick="show('deck')">Diaporama</button>
+</nav>
+
+<main>
+<section id="secPhoto">
+  <div class="card">
+    <label>Image source</label>
+    <input type="file" id="imgFile" accept="image/*">
+    <canvas id="cv" width="900" height="600"></canvas>
+    <div class="hint" id="photoInfo">Choisissez une photo pour commencer.</div>
+  </div>
+
+  <div class="card">
+    <label>Réglages</label>
+    <div class="row">
+      <select id="preset" onchange="applyPreset()">
+        <option value="none">Original</option>
+        <option value="net">Net</option>
+        <option value="chaud">Chaud</option>
+        <option value="froid">Froid</option>
+        <option value="nb">Noir et blanc</option>
+        <option value="vif">Vif</option>
+      </select>
+      <select id="rotate" onchange="drawPhoto()">
+        <option value="0">0°</option><option value="90">90°</option>
+        <option value="180">180°</option><option value="270">270°</option>
+      </select>
+    </div>
+    <label>Luminosité <span id="lbLum">100</span>%</label>
+    <input type="range" id="lum" min="40" max="180" value="100" oninput="lbl();drawPhoto()">
+    <label>Contraste <span id="lbCon">100</span>%</label>
+    <input type="range" id="con" min="40" max="200" value="100" oninput="lbl();drawPhoto()">
+    <label>Saturation <span id="lbSat">100</span>%</label>
+    <input type="range" id="sat" min="0" max="220" value="100" oninput="lbl();drawPhoto()">
+    <label>Netteté <span id="lbBlur">0</span></label>
+    <input type="range" id="blur" min="0" max="8" value="0" step="0.5" oninput="lbl();drawPhoto()">
+    <label>Sépia <span id="lbSep">0</span>%</label>
+    <input type="range" id="sep" min="0" max="100" value="0" oninput="lbl();drawPhoto()">
+    <label>Texte sur l'image</label>
+    <input type="text" id="txtImg" placeholder="Votre texte" oninput="drawPhoto()">
+    <div class="row">
+      <button class="btn ghost" onclick="drawPhoto()">Appliquer</button>
+      <button class="btn ghost" onclick="resetPhoto()">Réinitialiser</button>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="savePhoto('png')">PNG</button>
+      <button class="btn" onclick="savePhoto('jpeg')">JPG</button>
+    </div>
+  </div>
+</section>
+
+<section id="secVideo" class="hidden">
+  <div class="card">
+    <label>Vidéo source</label>
+    <input type="file" id="vidFile" accept="video/*">
+    <video id="vid" controls playsinline style="width:100%;border-radius:12px;background:#000"></video>
+    <div class="hint" id="vidInfo">Choisissez une vidéo. L'export se fait en WebM, sans serveur.</div>
+  </div>
+  <div class="card">
+    <label>Début (s) — Fin (s)</label>
+    <div class="row">
+      <input type="number" id="tStart" value="0" min="0" step="0.1">
+      <input type="number" id="tEnd" value="0" min="0" step="0.1">
+    </div>
+    <div class="row">
+      <button class="btn ghost" onclick="setStart()">Début = position</button>
+      <button class="btn ghost" onclick="setEnd()">Fin = position</button>
+    </div>
+    <label>Filtre</label>
+    <select id="vFilter">
+      <option value="none">Aucun</option>
+      <option value="gray">Noir et blanc</option>
+      <option value="sepia">Sépia</option>
+      <option value="warm">Chaud</option>
+      <option value="cool">Froid</option>
+      <option value="contrast">Contraste</option>
+    </select>
+    <label>Texte incrusté</label>
+    <input type="text" id="vTxt" placeholder="Titre à afficher">
+    <button class="btn" onclick="exportVideo()">Exporter la sélection</button>
+    <div class="hint" id="vidMsg">La conversion se fait pendant la lecture : gardez l'écran allumé.</div>
+  </div>
+</section>
+
+<section id="secDeck" class="hidden">
+  <div class="card">
+    <label>Diapositive</label>
+    <canvas id="slideCv" width="1280" height="720"></canvas>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="addSlide()">Ajouter</button>
+      <button class="btn ghost" onclick="dupSlide()">Dupliquer</button>
+      <button class="btn danger" onclick="delSlide()">Supprimer</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Contenu</label>
+    <input type="text" id="sTitle" placeholder="Titre" oninput="updateSlide()">
+    <label>Texte</label>
+    <textarea id="sText" rows="4" placeholder="Points clés, une ligne par idée" oninput="updateSlide()"></textarea>
+    <label>Image (optionnelle)</label>
+    <input type="file" id="sImg" accept="image/*">
+    <label>Disposition</label>
+    <select id="sLayout" onchange="updateSlide()">
+      <option value="titre">Titre seul</option>
+      <option value="texte">Titre + texte</option>
+      <option value="image">Titre + image</option>
+    </select>
+    <label>Couleur d'accent</label>
+    <select id="sTheme" onchange="updateSlide()">
+      <option value="0d1b2a">Bleu nuit</option>
+      <option value="1f9d55">Vert</option>
+      <option value="8b1e3f">Bordeaux</option>
+      <option value="c9a227">Or</option>
+      <option value="333333">Anthracite</option>
+    </select>
+    <div class="row">
+      <button class="btn" onclick="present()">Présenter</button>
+      <button class="btn ghost" onclick="window.print()">PDF</button>
+    </div>
+    <button class="btn" onclick="exportPptx()">Exporter en PowerPoint (.pptx)</button>
+    <div class="hint" id="deckMsg"></div>
+  </div>
+</section>
+</main>
+
+<footer>Edit by Idrissdev@2027</footer>
+
+<script>
+/* ---------- utilitaires ---------- */
+const $=id=>document.getElementById(id);
+const statut=t=>{ const s=$("statut"); if(s) s.textContent=t; };
+
+function show(which){
+  ["photo","video","deck"].forEach(k=>{
+    $("sec"+k[0].toUpperCase()+k.slice(1)).classList.toggle("hidden", k!==which);
+    $("tab"+k[0].toUpperCase()+k.slice(1)).classList.toggle("on", k===which);
+  });
+}
+
+/* ---------- PHOTO ---------- */
+let img=new Image(), imgReady=false;
+$("imgFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const u=URL.createObjectURL(f);
+  img.onload=()=>{ imgReady=true; $("photoInfo").textContent=f.name+" · "+img.width+"×"+img.height+" px";
+    $("cv").width=Math.min(1400,img.width); $("cv").height=Math.round($("cv").width*img.height/img.width);
+    drawPhoto(); URL.revokeObjectURL(u); };
+  img.src=u;
+});
+function lbl(){
+  $("lbLum").textContent=$("lum").value; $("lbCon").textContent=$("con").value;
+  $("lbSat").textContent=$("sat").value; $("lbBlur").textContent=$("blur").value;
+  $("lbSep").textContent=$("sep").value;
+}
+function filterString(){
+  return "brightness("+$("lum").value+"%) contrast("+$("con").value+"%) saturate("+$("sat").value+"%) blur("+$("blur").value+"px) sepia("+$("sep").value+"%)";
+}
+function drawPhoto(){
+  const c=$("cv"), x=c.getContext("2d");
+  if(!imgReady){ x.fillStyle="#0b1a29"; x.fillRect(0,0,c.width,c.height);
+    x.fillStyle="#8fa6bd"; x.font="16px system-ui"; x.textAlign="center";
+    x.fillText("Aucune image", c.width/2, c.height/2); return; }
+  const rot=(+$("rotate").value||0)*Math.PI/180;
+  const swap = rot===Math.PI/2 || rot===3*Math.PI/2;
+  c.width = swap ? Math.min(1400,img.height) : Math.min(1400,img.width);
+  c.height= Math.round(swap ? c.width*img.width/img.height : c.width*img.height/img.width);
+  x.save();
+  x.filter=filterString();
+  x.translate(c.width/2,c.height/2); x.rotate(rot);
+  const w = swap ? c.height : c.width, hh = swap ? c.width : c.height;
+  x.drawImage(img,-w/2,-hh/2,w,hh);
+  x.restore();
+  const t=($("txtImg").value||"").trim();
+  if(t){
+    const size=Math.max(18,Math.round(c.width/18));
+    x.font="bold "+size+"px system-ui,Segoe UI,Roboto,sans-serif";
+    x.textAlign="center"; x.textBaseline="bottom";
+    x.fillStyle="rgba(0,0,0,.55)"; x.fillText(t,c.width/2,c.height-size*0.9+3);
+    x.fillStyle="#fff"; x.fillText(t,c.width/2,c.height-size*0.9);
+  }
+}
+function applyPreset(){
+  const p=$("preset").value;
+  const set=(l,c,s,b,se)=>{$("lum").value=l;$("con").value=c;$("sat").value=s;$("blur").value=b;$("sep").value=se;};
+  if(p==="net") set(104,118,110,0,0);
+  else if(p==="chaud") set(106,104,118,0,12);
+  else if(p==="froid") set(100,110,88,0,0);
+  else if(p==="nb") set(102,116,0,0,0);
+  else if(p==="vif") set(106,124,140,0,0);
+  else set(100,100,100,0,0);
+  lbl(); drawPhoto();
+}
+function resetPhoto(){ $("preset").value="none"; $("rotate").value="0"; $("txtImg").value=""; applyPreset(); }
+function savePhoto(kind){
+  if(!imgReady){ alert("Choisissez d'abord une image."); return; }
+  const c=$("cv");
+  const mime = kind==="png" ? "image/png" : "image/jpeg";
+  c.toBlob(b=>{
+    const u=URL.createObjectURL(b), a=document.createElement("a");
+    a.href=u; a.download="studio_"+Date.now()+"."+(kind==="png"?"png":"jpg");
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),4000);
+    statut("Image enregistrée");
+  }, mime, 0.92);
+}
+
+/* ---------- VIDÉO ---------- */
+const vid=$("vid");
+let vUrl=null;
+$("vidFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(vUrl) URL.revokeObjectURL(vUrl);
+  vUrl=URL.createObjectURL(f); vid.src=vUrl;
+  vid.onloadedmetadata=()=>{ $("tEnd").value=Math.round(vid.duration*10)/10;
+    $("tStart").value=0; $("vidInfo").textContent=f.name+" · "+vid.videoWidth+"×"+vid.videoHeight+" · "+Math.round(vid.duration)+" s"; };
+});
+function setStart(){ $("tStart").value=Math.round(vid.currentTime*10)/10; }
+function setEnd(){ $("tEnd").value=Math.round(vid.currentTime*10)/10; }
+
+function vFilterCss(){
+  const f=$("vFilter").value;
+  return {none:"none",gray:"grayscale(1)",sepia:"sepia(.8)",warm:"saturate(1.25) hue-rotate(-12deg)",
+    cool:"saturate(1.1) hue-rotate(18deg)",contrast:"contrast(1.35) brightness(1.05)"}[f]||"none";
+}
+async function exportVideo(){
+  if(!vUrl){ alert("Choisissez une vidéo."); return; }
+  const s=parseFloat($("tStart").value)||0, e=parseFloat($("tEnd").value)||vid.duration;
+  if(e<=s){ alert("La fin doit suivre le début."); return; }
+  const cv=document.createElement("canvas");
+  cv.width=vid.videoWidth||720; cv.height=vid.videoHeight||1280;
+  const ctx=cv.getContext("2d");
+  const stream=cv.captureStream(30);
+  let mime="video/webm;codecs=vp9";
+  if(!MediaRecorder.isTypeSupported(mime)) mime="video/webm;codecs=vp8";
+  if(!MediaRecorder.isTypeSupported(mime)) mime="video/webm";
+  const rec=new MediaRecorder(stream,{mimeType:mime, videoBitsPerSecond:4000000});
+  const parts=[]; rec.ondataavailable=ev=>{ if(ev.data.size) parts.push(ev.data); };
+  let stop=false;
+  rec.onstop=()=>{
+    const blob=new Blob(parts,{type:"video/webm"});
+    const a=document.createElement("a"); const u=URL.createObjectURL(blob);
+    a.href=u; a.download="studio_"+Date.now()+".webm"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),6000);
+    $("vidMsg").textContent="Terminé : "+(blob.size/1048576).toFixed(1)+" Mo enregistrés.";
+    statut("Vidéo exportée");
+  };
+  vid.pause(); vid.currentTime=s;
+  await new Promise(r=>{ vid.onseeked=()=>r(); setTimeout(r,1500); });
+  rec.start(250);
+  const t0=performance.now();
+  function frame(){
+    if(vid.currentTime>=e || vid.ended || stop){ stop=true; rec.stop(); vid.pause(); return; }
+    ctx.filter=vFilterCss();
+    ctx.drawImage(vid,0,0,cv.width,cv.height);
+    const t=$("vTxt").value.trim();
+    if(t){
+      const size=Math.round(cv.height/14);
+      ctx.font="bold "+size+"px system-ui,Roboto,sans-serif";
+      ctx.textAlign="center"; ctx.textBaseline="bottom";
+      ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillText(t,cv.width/2,cv.height-size*0.6+3);
+      ctx.fillStyle="#fff"; ctx.fillText(t,cv.width/2,cv.height-size*0.6);
+    }
+    const pct=Math.min(100,Math.round((vid.currentTime-s)/(e-s)*100));
+    $("vidMsg").textContent="Conversion : "+pct+"%";
+    requestAnimationFrame(frame);
+  }
+  vid.play();
+  requestAnimationFrame(frame);
+}
+</script>
+
+<script>
+/* ---------- DIAPORAMA ---------- */
+const SW=1280, SH=720;
+let slides=[{title:"Ma présentation", text:"", layout:"titre", theme:"0d1b2a", img:null}];
+let cur=0;
+
+function drawSlide(s, canvas, scale){
+  const c=canvas, x=c.getContext("2d");
+  const W=c.width, H=c.height, k=W/SW;
+  x.fillStyle="#ffffff"; x.fillRect(0,0,W,H);
+  x.fillStyle="#"+s.theme; x.fillRect(0,0,W,Math.round(90*k));
+  x.fillStyle="#c9a227"; x.fillRect(0,Math.round(90*k),W,Math.round(6*k));
+  const pad=Math.round(70*k);
+  x.fillStyle="#111"; x.textBaseline="top";
+  const tSize=Math.round((s.title||"").length>52?46:58)*k;
+  x.font="bold "+tSize+"px system-ui,Segoe UI,Roboto,sans-serif";
+  wrap(x, s.title||"", pad, Math.round(150*k), W-2*pad, tSize*1.18, 2);
+
+  if(s.layout==="texte"){
+    const bSize=Math.round(32*k);
+    x.font=bSize+"px system-ui,Segoe UI,Roboto,sans-serif"; x.fillStyle="#333";
+    const lines=(s.text||"").split("\n").filter(v=>v.trim()).map(v=>"• "+v.trim());
+    let y=Math.round(330*k);
+    lines.slice(0,8).forEach(l=>{ wrap(x,l,pad,y,W-2*pad,bSize*1.35,2); y+=bSize*1.55; });
+  }
+  if(s.layout==="image"){
+    if(s.img){
+      const iw=W-2*pad, ih=Math.min(H-Math.round(330*k), iw*0.5625);
+      try{ const im=imgCache(s.img); if(im&&im.complete) x.drawImage(im,pad,Math.round(330*k),iw,ih); }catch(e){}
+    } else {
+      x.fillStyle="#eef2f6"; x.fillRect(pad,Math.round(330*k),W-2*pad,Math.round(300*k));
+      x.fillStyle="#8899aa"; x.font=Math.round(28*k)+"px system-ui"; x.textAlign="center";
+      x.fillText("Image à insérer", W/2, Math.round(470*k)); x.textAlign="left";
+    }
+  }
+  x.fillStyle="#8899aa"; x.font=Math.round(20*k)+"px system-ui";
+  x.fillText("Studio GN · Edit by Idrissdev@2027", pad, H-Math.round(45*k));
+}
+function wrap(ctx,text,x0,y0,maxW,lh,maxLines){
+  const words=String(text).split(/\s+/); let line="", n=0;
+  for(const w of words){
+    const test=line?line+" "+w:w;
+    if(ctx.measureText(test).width>maxW && line){
+      ctx.fillText(line,x0,y0+n*lh); line=w; n++;
+      if(maxLines && n>=maxLines){ ctx.fillText(line+"…",x0,y0+n*lh); return; }
+    } else line=test;
+  }
+  ctx.fillText(line,x0,y0+n*lh);
+}
+const imgCacheMap={};
+function imgCache(src){
+  if(!imgCacheMap[src]){ const im=new Image(); im.src=src; im.onload=()=>renderAll(); imgCacheMap[src]=im; }
+  return imgCacheMap[src];
+}
+function updateSlide(){
+  const s=slides[cur];
+  s.title=$("sTitle").value; s.text=$("sText").value;
+  s.layout=$("sLayout").value; s.theme=$("sTheme").value;
+  drawSlide(s,$("slideCv"));
+  buildThumbs();
+}
+function renderAll(){ drawSlide(slides[cur],$("slideCv")); buildThumbs(); }
+function loadSlide(){
+  const s=slides[cur];
+  $("sTitle").value=s.title||""; $("sText").value=s.text||"";
+  $("sLayout").value=s.layout||"texte"; $("sTheme").value=s.theme||"0d1b2a";
+  drawSlide(s,$("slideCv")); buildThumbs();
+}
+function buildThumbs(){
+  const box=$("thumbs"); box.innerHTML="";
+  slides.forEach((s,i)=>{
+    const d=document.createElement("div"); d.className="thumb"+(i===cur?" on":"");
+    const cv=document.createElement("canvas"); cv.width=192; cv.height=108;
+    drawSlide(s,cv); d.appendChild(cv);
+    const n=document.createElement("span"); n.textContent=i+1; d.appendChild(n);
+    d.onclick=()=>{ cur=i; loadSlide(); };
+    box.appendChild(d);
+  });
+}
+function addSlide(){
+  slides.push({title:"Nouvelle diapositive",text:"",layout:"texte",theme:slides[cur].theme,img:null});
+  cur=slides.length-1; loadSlide();
+}
+function dupSlide(){
+  slides.splice(cur+1,0,JSON.parse(JSON.stringify(slides[cur])));
+  cur++; loadSlide();
+}
+function delSlide(){
+  if(slides.length===1){ alert("Il faut au moins une diapositive."); return; }
+  slides.splice(cur,1); cur=Math.max(0,cur-1); loadSlide();
+}
+$("sImg").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ slides[cur].img=r.result; imgCache(r.result);
+    $("sLayout").value="image"; slides[cur].layout="image"; updateSlide(); };
+  r.readAsDataURL(f);
+});
+
+/* présentation plein écran */
+function present(){
+  const ov=document.createElement("div");
+  ov.style.cssText="position:fixed;inset:0;background:#000;z-index:99;display:flex;align-items:center;justify-content:center";
+  const im=document.createElement("img");
+  im.style.cssText="max-width:100%;max-height:100%";
+  ov.appendChild(im);
+  let i=0;
+  const paint=()=>{ const c=document.createElement("canvas"); c.width=SW; c.height=SH;
+    drawSlide(slides[i],c); im.src=c.toDataURL("image/png"); };
+  paint();
+  ov.onclick=ev=>{ const r=ov.getBoundingClientRect();
+    if(ev.clientX-r.left > r.width*0.65){ if(i<slides.length-1){i++;paint();} else close(); }
+    else if(i>0){ i--; paint(); } };
+  function close(){ ov.remove(); document.removeEventListener("keydown",k); }
+  function k(ev){ if(ev.key==="ArrowRight"&&i<slides.length-1){i++;paint();}
+    if(ev.key==="ArrowLeft"&&i>0){i--;paint();} if(ev.key==="Escape") close(); }
+  document.addEventListener("keydown",k);
+  document.body.appendChild(ov);
+}
+
+/* ---------- EXPORT PPTX (ZIP sans compression + XML minimal) ---------- */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function enc(str){return new TextEncoder().encode(str);}
+function b64ToU8(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+function zipStore(files){
+  const chunks=[], central=[]; let offset=0;
+  files.forEach(f=>{
+    const name=enc(f.name), data=f.data, crc=crc32(data);
+    const lh=new Uint8Array(30+name.length), dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0,true);
+    dv.setUint16(8,0,true); dv.setUint16(10,0,true); dv.setUint16(12,0,true);
+    dv.setUint32(14,crc,true); dv.setUint32(18,data.length,true); dv.setUint32(22,data.length,true);
+    dv.setUint16(26,name.length,true); dv.setUint16(28,0,true);
+    lh.set(name,30);
+    chunks.push(lh,data);
+    const ch=new Uint8Array(46+name.length), cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true); cv.setUint32(42,offset,true);
+    ch.set(name,46);
+    central.push(ch);
+    offset += lh.length + data.length;
+  });
+  const cdSize=central.reduce((a,b)=>a+b.length,0);
+  const end=new Uint8Array(22), ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true);
+  ev.setUint32(12,cdSize,true); ev.setUint32(16,offset,true);
+  return new Blob([...chunks,...central,end],{type:"application/zip"});
+}
+function slideXml(idx, relId){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '+
+  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '+
+  'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+
+  '<p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'+
+  '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+
+  '<p:pic><p:nvPicPr><p:cNvPr id="2" name="Image '+idx+'"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'+
+  '<p:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'+
+  '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="12192000" cy="6858000"/></a:xfrm>'+
+  '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'+
+  '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
+const TH = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+'<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="StudioGN">'+
+'<a:themeElements><a:clrScheme name="StudioGN">'+
+'<a:dk1><a:srgbClr val="000000"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'+
+'<a:dk2><a:srgbClr val="0D1B2A"/></a:dk2><a:lt2><a:srgbClr val="EEF2F6"/></a:lt2>'+
+'<a:accent1><a:srgbClr val="0D1B2A"/></a:accent1><a:accent2><a:srgbClr val="C9A227"/></a:accent2>'+
+'<a:accent3><a:srgbClr val="1F9D55"/></a:accent3><a:accent4><a:srgbClr val="8B1E3F"/></a:accent4>'+
+'<a:accent5><a:srgbClr val="2E6DA4"/></a:accent5><a:accent6><a:srgbClr val="666666"/></a:accent6>'+
+'<a:hlink><a:srgbClr val="2E6DA4"/></a:hlink><a:folHlink><a:srgbClr val="6A3D9A"/></a:folHlink>'+
+'</a:clrScheme><a:fontScheme name="StudioGN">'+
+'<a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont>'+
+'<a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'+
+'<a:fmtScheme name="StudioGN">'+
+'<a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'+
+'<a:solidFill><a:schemeClr val="phClr"><a:tint val="50000"/></a:schemeClr></a:solidFill>'+
+'<a:solidFill><a:schemeClr val="phClr"><a:shade val="50000"/></a:schemeClr></a:solidFill></a:fillStyleLst>'+
+'<a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'+
+'<a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'+
+'<a:ln w="38100"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>'+
+'<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle>'+
+'<a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'+
+'<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'+
+'<a:solidFill><a:schemeClr val="phClr"><a:tint val="50000"/></a:schemeClr></a:solidFill>'+
+'<a:solidFill><a:schemeClr val="phClr"><a:shade val="50000"/></a:schemeClr></a:solidFill></a:bgFillStyleLst>'+
+'</a:fmtScheme></a:themeElements></a:theme>';
+
+function buildPptx(slidePngs){
+  const files=[];
+  const n=slidePngs.length;
+  let sldIds="", rels="";
+  for(let i=0;i<n;i++){ sldIds+='<p:sldId id="'+(256+i)+'" r:id="rId'+(i+2)+'"/>';
+    rels+='<Relationship Id="rId'+(i+2)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide'+(i+1)+'.xml"/>'; }
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+  '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+  '<Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/>'+
+  '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'+
+  '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>'+
+  '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>'+
+  '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'+
+  Array.from({length:n},(_,i)=>'<Override PartName="/ppt/slides/slide'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>').join('')+
+  '</Types>';
+  files.push({name:"[Content_Types].xml",data:enc(ct)});
+  files.push({name:"_rels/.rels",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>'+
+    '</Relationships>')});
+  files.push({name:"ppt/presentation.xml",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '+
+    'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+
+    '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'+
+    '<p:sldIdLst>'+sldIds+'</p:sldIdLst>'+
+    '<p:sldSz cx="12192000" cy="6858000"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>')});
+  files.push({name:"ppt/_rels/presentation.xml.rels",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>'+
+    rels+'</Relationships>')});
+  files.push({name:"ppt/slideMasters/slideMaster1.xml",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '+
+    'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">'+
+    '<p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>'+
+    '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'+
+    '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+
+    '</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" '+
+    'accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'+
+    '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>')});
+  files.push({name:"ppt/slideMasters/_rels/slideMaster1.xml.rels",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>'+
+    '</Relationships>')});
+  files.push({name:"ppt/slideLayouts/slideLayout1.xml",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '+
+    'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1">'+
+    '<p:cSld name="Vide"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'+
+    '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'+
+    '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>')});
+  files.push({name:"ppt/slideLayouts/_rels/slideLayout1.xml.rels",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>'+
+    '</Relationships>')});
+  files.push({name:"ppt/theme/theme1.xml",data:enc(TH)});
+  slidePngs.forEach((b64,i)=>{
+    files.push({name:"ppt/slides/slide"+(i+1)+".xml",data:enc(slideXml(i+1,"rId1"))});
+    files.push({name:"ppt/slides/_rels/slide"+(i+1)+".xml.rels",data:enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image'+(i+1)+'.png"/>'+
+      '</Relationships>')});
+    files.push({name:"ppt/media/image"+(i+1)+".png",data:b64ToU8(b64)});
+  });
+  return zipStore(files);
+}
+function exportPptx(){
+  const msg=$("deckMsg"); msg.textContent="Préparation des diapositives…";
+  try{
+    const pngs=slides.map(s=>{ const c=document.createElement("canvas"); c.width=SW; c.height=SH;
+      drawSlide(s,c); return c.toDataURL("image/png").split(",")[1]; });
+    const blob=buildPptx(pngs);
+    const a=document.createElement("a"), u=URL.createObjectURL(blob);
+    a.href=u; a.download="Studio_GN_"+Date.now()+".pptx";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),8000);
+    msg.textContent="PowerPoint enregistré ("+slides.length+" diapositives, "+(blob.size/1048576).toFixed(1)+" Mo).";
+    statut("PowerPoint exporté");
+  }catch(e){ msg.textContent="Échec de l'export : "+e.message; }
+}
+
+loadSlide();
+</script>
+</body>
+</html>
